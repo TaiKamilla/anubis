@@ -103,7 +103,7 @@ func main() {
 		tags = append(tags, img.tag)
 	}
 
-	cmd := fmt.Sprintf("ko build --platform=all --base-import-paths --tags=%q --image-user=1000 --image-annotation=%q --image-label=%q ./cmd/anubis | tail -n1", strings.Join(tags, ","), *dockerAnnotations, *dockerLabels)
+	cmd := fmt.Sprintf("ko build --platform=all --sbom=none --base-import-paths --tags=%q --image-user=1000 --image-annotation=%q --image-label=%q ./cmd/anubis | tail -n1", strings.Join(tags, ","), *dockerAnnotations, *dockerLabels)
 
 	switch *dryRun {
 	case true:
