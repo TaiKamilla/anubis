@@ -5,7 +5,6 @@ import (
 	"github.com/TecharoHQ/anubis"
 	"github.com/TecharoHQ/anubis/lib/config"
 	"github.com/TecharoHQ/anubis/lib/localization"
-	"github.com/TecharoHQ/anubis/xess"
 	"github.com/google/uuid"
 )
 
@@ -14,50 +13,35 @@ templ base(title string, body templ.Component, impressum *config.Impressum, hone
 	<html lang={ localizer.GetLang() }>
 		<head>
 			<title>{ title }</title>
-			<link rel="stylesheet" href={ anubis.BasePrefix + xess.URL }/>
 			<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 			<meta name="robots" content="noindex,nofollow"/>
 			for key, value := range ogTags {
 				<meta property={ key } content={ value }/>
 			}
 			<style>
-        body,
-        html {
-            height: 100%;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            margin-left: auto;
-            margin-right: auto;
-        }
-
-        .centered-div {
-            text-align: center;
-        }
-
-        #status {
-            font-variant-numeric: tabular-nums;
-        }
-
-        #progress {
-            display: none;
-            width: 90%;
-            width: min(20rem, 90%);
-            height: 2rem;
-            border-radius: 1rem;
-            overflow: hidden;
-            margin: 1rem 0 2rem;
-            outline-offset: 2px;
-            outline: #b16286 solid 4px;
-        }
-
-        .bar-inner {
-            background-color: #b16286;
-            height: 100%;
-            width: 0;
-            transition: width 0.25s ease-in;
-        }
-    	</style>
+*{box-sizing:border-box;margin:0}
+:root{--bg:#F3F4F6;--card:#fff;--fg:#1D1D1F;--muted:#4A4A50;--foot:#5F6168;--track:#E3E5E8;--bar:#1D1D1F;--btn:#1D1D1F;--btn-fg:#fff;--focus:#2A8BEA;--pre:#F3F4F6;--shadow:0 1px 2px rgba(29,29,31,.06),0 8px 24px rgba(29,29,31,.08);color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#141416;--card:#1E1E22;--fg:#F2F2F3;--muted:#C4C4CA;--foot:#8E8E96;--track:#2C2C31;--bar:#5AA8F2;--btn:#5AA8F2;--btn-fg:#0E1F33;--focus:#F2F2F3;--pre:#141416;--shadow:0 0 0 1px #2C2C31}}
+html{background:var(--bg)}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;min-height:100vh;background:var(--bg);color:var(--fg);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 16px}
+main{background:var(--card);width:100%;max-width:420px;border-radius:16px;box-shadow:var(--shadow);padding:36px 32px 28px}
+a{color:inherit}
+h1#title,.nojs-title{font-size:24px;line-height:1.25;font-weight:700;letter-spacing:-.01em;text-wrap:balance}
+p#status,.nojs-msg,.msg{margin-top:8px;font-size:16px;line-height:1.5;color:var(--muted)}
+#progress{margin-top:24px;height:6px;border-radius:99px;background:var(--track);overflow:hidden;display:block}
+#progress .bar-inner{height:100%;width:0;background:var(--bar);border-radius:99px;transition:width .3s linear}
+#progress.is-done,.btn{height:auto;background:var(--btn);color:var(--btn-fg);border-radius:10px;padding:14px 18px;font-size:17px;font-weight:600;text-align:center;display:block;margin-top:24px;text-decoration:none;cursor:pointer;border:0;width:100%}
+#progress.is-done:focus-visible,.btn:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+details{margin-top:20px;font-size:14px;line-height:1.55;color:var(--muted)}
+details summary{cursor:pointer;list-style-position:inside}
+details p{margin-top:8px}
+pre{margin-top:10px;background:var(--pre);border-radius:8px;padding:10px 12px;font-size:13px;color:var(--fg);white-space:pre-wrap;word-break:break-all}
+img#image{display:none}
+footer{margin-top:20px;color:var(--foot);display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 8px;font-size:13px}
+footer .logo{display:block;flex:none}
+footer .ver{flex-basis:100%;text-align:center;font-size:12px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+			</style>
 			@templ.JSONScript("anubis_version", anubis.Version)
 			@templ.JSONScript("anubis_challenge", challenge)
 			@templ.JSONScript("anubis_base_prefix", anubis.BasePrefix)
@@ -68,48 +52,40 @@ templ base(title string, body templ.Component, impressum *config.Impressum, hone
 				@honeypotLink(anubis.BasePrefix + fmt.Sprintf("%shoneypot/%s/init", anubis.APIPrefix, uuid.NewString()))
 			}
 			<main>
-				<h1 id="title" class="centered-div">{ title }</h1>
+				<h1 id="title">{ title }</h1>
 				@body
-				<footer>
-					<div class="centered-div">
-						<p>
-							{ localizer.T("protected_by") } <a href="https://github.com/TecharoHQ/anubis">Anubis</a> { localizer.T("protected_from") } <a
-	href="https://techaro.lol"
->Techaro</a>. { localizer.T("made_with") }.
-						</p>
-						<p>{ localizer.T("mascot_design") } <a href="https://bsky.app/profile/celphase.bsky.social">{ localizer.T("celphase") }</a>.</p>
-						if impressum != nil {
-							<p>
-								@templ.Raw(impressum.Footer)
-								-- <a href={ templ.SafeURL(anubis.BasePrefix + fmt.Sprintf("%simprint", anubis.APIPrefix)) }>Imprint</a>
-							</p>
-						}
-						<p>{ localizer.T("version_info") } <code>{ anubis.Version }</code>.</p>
-					</div>
-				</footer>
 			</main>
+			<footer>
+				@templ.Raw(dwLogo)
+				<span>{ localizer.T("dw_protected") }</span>
+				<span class="ver">Anubis { anubis.Version }</span>
+				if impressum != nil {
+					<span>
+						@templ.Raw(impressum.Footer)
+						· <a href={ templ.SafeURL(anubis.BasePrefix + fmt.Sprintf("%simprint", anubis.APIPrefix)) }>Imprint</a>
+					</span>
+				}
+			</footer>
 		</body>
 	</html>
 }
 
 templ errorPage(message, mail, code string, localizer *localization.SimpleLocalizer) {
-	<div class="centered-div">
-		<img id="image" alt="Sad Anubis" style="width:100%;max-width:256px;" src={ anubis.BasePrefix + "/.within.website/x/cmd/anubis/static/img/reject.webp?cacheBuster=" + anubis.Version }/>
-		<p>{ message }.</p>
-		if code != "" {
-			<code><pre>{ code }</pre></code>
-		}
-		if mail != "" {
-			<p>
-				<a href="/">{ localizer.T("go_home") }</a> { localizer.T("contact_webmaster") }
-				<a href={ "mailto:" + templ.SafeURL(mail) }>
-					{ mail }
-				</a>
-			</p>
-		} else {
-			<p><a href="/">{ localizer.T("go_home") }</a></p>
-		}
-	</div>
+	<p id="status" class="msg">{ localizer.T("dw_retry_msg") }</p>
+	<a class="btn" href="/">{ localizer.T("try_again") }</a>
+	<details>
+		<summary>{ localizer.T("dw_tech_detail") }</summary>
+		<pre>
+			{ message }
+			if code != "" {
+				{ "\n" + code }
+			}
+			if mail != "" {
+				{ "\n" + mail }
+			}
+			{ "\nAnubis " + anubis.Version }
+		</pre>
+	</details>
 }
 
 templ StaticHappy(localizer *localization.SimpleLocalizer) {
@@ -173,3 +149,6 @@ templ bench(localizer *localization.SimpleLocalizer) {
 		</div>
 	</form>
 }
+
+// dwLogo is the DevOpWeb icon, inline so the page loads no external assets.
+const dwLogo = `<svg class="logo" height="16" viewBox="1 1 223 138" role="img" aria-label="DevOpWeb"><defs><clipPath id="dw-pill"><rect x="-29.2" y="-29.2" width="166.8" height="58.4" rx="29.2" transform="translate(116.4 105.2) rotate(-43.6)"></rect></clipPath></defs><rect x="-29.2" y="-29.2" width="122" height="58.4" rx="29.2" fill="#FF9D00" transform="translate(30.4 109.8) rotate(-46)"></rect><rect x="-29.2" y="-29.2" width="166.8" height="58.4" rx="29.2" fill="#48CAED" transform="translate(116.4 105.2) rotate(-43.6)"></rect><circle cx="113.5" cy="68" r="60" fill="#F73C5C"></circle><circle cx="113.5" cy="68" r="60" fill="#2A8BEA" clip-path="url(#dw-pill)"></circle></svg>`

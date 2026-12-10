@@ -81,6 +81,12 @@ const t = (key: string): string =>
   translations[key] ||
   `unknown translatable string: ${key}`;
 
+// DevOpWeb strings rendered server-side into the challenge page.
+const dw = (key: string, fallback: string): string => {
+  const strings = j("dw_i18n") as Record<string, string> | null;
+  return (strings && strings[key]) || fallback;
+};
+
 interface OhNoesParams {
   titleMsg: string;
   statusMsg: string;
@@ -117,21 +123,31 @@ interface OhNoesParams {
   const anubisVersion = j("anubis_version");
   const basePrefix = j("anubis_base_prefix");
   const details = document.querySelector("details");
-  let userReadDetails = false;
-
-  if (details) {
-    details.addEventListener("toggle", () => {
-      if (details.open) {
-        userReadDetails = true;
-      }
-    });
-  }
 
   const ohNoes = ({ titleMsg, statusMsg, imageSrc }: OhNoesParams) => {
-    title.innerHTML = titleMsg;
-    status.innerHTML = statusMsg;
+    title.textContent = dw("error_title", titleMsg);
+    status.textContent = dw("retry_msg", "Please try again.");
     image.src = imageSrc;
     progress.style.display = "none";
+
+    const retry = document.createElement("a");
+    retry.className = "btn";
+    retry.href = window.location.href;
+    retry.textContent = dw("retry", "Try again");
+    progress.insertAdjacentElement("afterend", retry);
+
+    // Technical detail goes into the first <details> as a <pre>.
+    if (details) {
+      details.open = false;
+      const summary = details.querySelector("summary");
+      if (summary) summary.textContent = dw("tech_detail", "Technical details");
+      details.querySelectorAll("p").forEach((p) => p.remove());
+      const pre = document.createElement("pre");
+      const tmp = document.createElement("div");
+      tmp.innerHTML = `${titleMsg}\n${statusMsg}`;
+      pre.textContent = `${tmp.textContent}\nAnubis ${anubisVersion}`;
+      details.appendChild(pre);
+    }
   };
 
   status.innerHTML = t("calculating");
@@ -159,14 +175,8 @@ interface OhNoesParams {
     return;
   }
 
-  status.innerHTML = `${t("calculating_difficulty")} ${rules.difficulty}, `;
-  progress.style.display = "inline-block";
-
-  // the whole text, including "Speed:", as a single node, because some browsers
-  // (Firefox mobile) present screen readers with each node as a separate piece
-  // of text.
-  const rateText = document.createTextNode(`${t("speed")} 0kH/s`);
-  status.appendChild(rateText);
+  status.textContent = t("calculating");
+  progress.style.display = "block";
 
   let lastSpeedUpdate = 0;
   let showingApology = false;
@@ -184,7 +194,6 @@ interface OhNoesParams {
         // only update the speed every second so it's less visually distracting
         if (delta - lastSpeedUpdate > 1000) {
           lastSpeedUpdate = delta;
-          rateText.data = `${t("speed")} ${(iters / delta).toFixed(3)}kH/s`;
         }
         // the probability of still being on the page is (1 - likelihood) ^ iters.
         // by definition, half of the time the progress bar only gets to half, so
@@ -201,10 +210,7 @@ interface OhNoesParams {
         }
 
         if (probability < 0.1 && !showingApology) {
-          status.append(
-            document.createElement("br"),
-            document.createTextNode(t("verification_longer")),
-          );
+          status.textContent = t("verification_longer");
           showingApology = true;
         }
       },
@@ -214,54 +220,40 @@ interface OhNoesParams {
 
     await waitForExtensions();
 
-    if (userReadDetails) {
-      const container: HTMLDivElement = document.getElementById(
-        "progress",
-      ) as HTMLDivElement;
+    const redir = getRedirectUrl() ?? "/";
+    const passURL = u(
+      `${basePrefix}/.within.website/x/cmd/anubis/api/pass-challenge`,
+      {
+        id: challenge.id,
+        response: hash,
+        nonce,
+        redir,
+        elapsedTime: `${t1 - t0}`,
+      },
+    );
 
-      // Style progress bar as a continue button
-      container.style.display = "flex";
-      container.style.alignItems = "center";
-      container.style.justifyContent = "center";
-      container.style.height = "2rem";
-      container.style.borderRadius = "1rem";
-      container.style.cursor = "pointer";
-      container.style.background = "#b16286";
-      container.style.color = "white";
-      container.style.fontWeight = "bold";
-      container.style.outline = "4px solid #b16286";
-      container.style.outlineOffset = "2px";
-      container.style.width = "min(20rem, 90%)";
-      container.style.margin = "1rem auto 2rem";
-      container.innerHTML = t("finished_reading");
-
-      function onDetailsExpand() {
-        const redir = getRedirectUrl() ?? "/";
-        window.location.replace(
-          u(`${basePrefix}/.within.website/x/cmd/anubis/api/pass-challenge`, {
-            id: challenge.id,
-            response: hash,
-            nonce,
-            redir,
-            elapsedTime: `${t1 - t0}`,
-          }),
-        );
-      }
-
-      container.onclick = onDetailsExpand;
-      setTimeout(onDetailsExpand, 30000);
-    } else {
-      const redir = getRedirectUrl() ?? "/";
-      window.location.replace(
-        u(`${basePrefix}/.within.website/x/cmd/anubis/api/pass-challenge`, {
-          id: challenge.id,
-          response: hash,
-          nonce,
-          redir,
-          elapsedTime: `${t1 - t0}`,
-        }),
-      );
+    title.textContent = t("success");
+    status.textContent = dw("pass_msg", "You can go ahead.");
+    if (progress.firstElementChild !== null) {
+      (progress.firstElementChild as HTMLElement).style.width = "100%";
     }
+    progress.ariaValueNow = "100";
+
+    // Entry is automatic. The Continue button only appears as a fallback if
+    // the browser is still on this page ~2 s later.
+    setTimeout(() => {
+      progress.classList.add("is-done");
+      progress.setAttribute("role", "button");
+      progress.setAttribute("tabindex", "0");
+      progress.textContent = dw("continue", "Continue");
+      const go = () => window.location.replace(passURL);
+      progress.onclick = go;
+      progress.onkeydown = (e: KeyboardEvent) => {
+        if (e.key === "Enter" || e.key === " ") go();
+      };
+    }, 2000);
+
+    window.location.replace(passURL);
   } catch (err: any) {
     ohNoes({
       titleMsg: t("calculation_error"),

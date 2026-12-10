@@ -1,0 +1,38 @@
+package challengepage
+
+import (
+	"github.com/TecharoHQ/anubis"
+	"github.com/TecharoHQ/anubis/lib/localization"
+)
+
+// Page renders the body of a JavaScript-driven challenge page (DevOpWeb
+// design). The title (h1#title) and footer come from web.base. main.mjs
+// drives the states through #status, #progress and the dw_i18n strings.
+templ Page(localizer *localization.SimpleLocalizer) {
+	<p id="status" aria-live="polite">{ localizer.T("js_calculating") }</p>
+	<p id="anubis-script-error" style="display:none;">{ localizer.T("script_load_error") }</p>
+	<script id="anubis-main" defer type="module" src={ anubis.BasePrefix + "/.within.website/x/cmd/anubis/static/js/main.mjs?cacheBuster=" + anubis.Version }></script>
+	@Bootstrap()
+	@templ.JSONScript("dw_i18n", map[string]string{
+		"pass_msg":     localizer.T("dw_pass_msg"),
+		"continue":     localizer.T("dw_continue"),
+		"retry_msg":    localizer.T("dw_retry_msg"),
+		"retry":        localizer.T("try_again"),
+		"tech_detail":  localizer.T("dw_tech_detail"),
+		"error_title":  localizer.T("oh_noes"),
+	})
+	<div id="progress" role="progressbar" aria-labelledby="status" aria-valuemin="0" aria-valuemax="100">
+		<div class="bar-inner"></div>
+	</div>
+	<img id="image" alt=""/>
+	<details>
+		<summary>{ localizer.T("why_am_i_seeing") }</summary>
+		<p>{ localizer.T("dw_why") }</p>
+	</details>
+	<noscript>
+		<style>#title,#status,#progress,details{display:none!important}</style>
+		<h1 class="nojs-title">{ localizer.T("dw_nojs_title") }</h1>
+		<p class="nojs-msg">{ localizer.T("dw_nojs_msg") }</p>
+	</noscript>
+	<div id="testarea"></div>
+}
