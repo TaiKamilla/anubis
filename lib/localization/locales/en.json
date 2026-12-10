@@ -68,5 +68,5 @@
   "dw_nojs_title": "Turn on JavaScript",
   "dw_nojs_msg": "This check needs it.",
   "dw_why": "Your browser does a small calculation to slow down bots. No tracking cookies.",
-  "dw_protected": "Protected by DevOpWeb"
+  "dw_protected": "Protected by"
 }
